@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QRコード生成</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(160deg, #f5efe6 0%, #e8ddd0 50%, #d4c5b0 100%);
+    font-family: 'Noto Serif JP', 'Yu Mincho', serif;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 2rem 1rem;
+    color: #3D2B1F;
+  }
+  h1 { font-size: 1.6rem; letter-spacing: 0.2em; margin-bottom: 0.4rem; }
+  .subtitle { font-size: 0.8rem; color: #8B6F47; letter-spacing: 0.2em; margin-bottom: 2rem; }
+  .divider { width: 60px; height: 2px; background: linear-gradient(90deg,transparent,#8B4513,transparent); margin: 0.6rem auto 1.8rem; }
+  textarea {
+    width: 100%; max-width: 560px; height: 160px;
+    padding: 0.8rem 1rem; border: 1px solid #C4A882;
+    border-radius: 8px; background: rgba(255,252,245,0.88);
+    font-family: 'Courier New', monospace; font-size: 0.78rem;
+    color: #3D2B1F; resize: vertical; outline: none;
+    margin-bottom: 0.5rem;
+  }
+  .byte-count { font-size: 0.75rem; color: #8B6F47; margin-bottom: 1rem; text-align: right; max-width: 560px; width: 100%; }
+  .byte-count.over { color: #C0392B; font-weight: bold; }
+  button {
+    padding: 0.65rem 2.4rem;
+    background: linear-gradient(135deg, #8B4513, #C0814A);
+    color: #FFF8F0; border: none; border-radius: 30px;
+    font-family: inherit; font-size: 0.9rem; letter-spacing: 0.15em;
+    cursor: pointer; box-shadow: 0 4px 15px rgba(139,69,19,0.3);
+    transition: transform 0.2s, box-shadow 0.2s; margin-bottom: 2rem;
+  }
+  button:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(139,69,19,0.4); }
+  #qr-wrapper {
+    background: rgba(255,252,245,0.92); border: 1px solid #D4B896;
+    border-radius: 12px; padding: 1.5rem 2rem;
+    display: none; flex-direction: column; align-items: center; gap: 1rem;
+    box-shadow: 0 8px 30px rgba(61,43,31,0.12);
+  }
+  #qr-wrapper.visible { display: flex; }
+  #qrcode canvas, #qrcode img { border-radius: 4px; }
+  .qr-label { font-size: 0.78rem; color: #8B6F47; letter-spacing: 0.1em; }
+  .download-btn {
+    padding: 0.45rem 1.6rem; font-size: 0.8rem;
+    background: transparent; border: 1px solid #8B4513;
+    color: #8B4513; border-radius: 20px;
+    box-shadow: none; margin-bottom: 0;
+  }
+  .download-btn:hover { background: #8B4513; color: #FFF8F0; }
+  .footer { margin-top: 3rem; color: #C4A882; font-size: 1.1rem; letter-spacing: 0.5em; }
+  .warning { font-size: 0.78rem; color: #C0392B; margin-top: 0.3rem; max-width: 560px; text-align: center; }
+</style>
+</head>
+<body>
+<h1>QRコード生成</h1>
+<div class="subtitle">テキスト・URLをQRコードに変換</div>
+<div class="divider"></div>
+
+<textarea id="input" placeholder="テキストやURLを入力してください&#10;（最大2,953バイト）"></textarea>
+<div class="byte-count" id="byteCount">0 / 2953 バイト</div>
+
+<button onclick="generate()">QRコードを生成</button>
+
+<div id="qr-wrapper">
+  <div class="qr-label">〜 QRコード 〜</div>
+  <div id="qrcode"></div>
+  <button class="download-btn" onclick="download()">画像をダウンロード</button>
+</div>
+<div class="warning" id="warning"></div>
+
+<div class="footer">〜 一期一会 〜</div>
+
+<script>
+  const input = document.getElementById('input');
+  const byteCountEl = document.getElementById('byteCount');
+  const warningEl = document.getElementById('warning');
+  const MAX = 2953;
+
+  input.addEventListener('input', () => {
+    const bytes = new TextEncoder().encode(input.value).length;
+    byteCountEl.textContent = `${bytes} / ${MAX} バイト`;
+    byteCountEl.className = 'byte-count' + (bytes > MAX ? ' over' : '');
+  });
+
+  function generate() {
+    const text = input.value.trim();
+    if (!text) { warningEl.textContent = '⚠ テキストを入力してください'; return; }
+    const bytes = new TextEncoder().encode(text).length;
+    if (bytes > MAX) {
+      warningEl.textContent = `⚠ データが大きすぎます（${bytes} バイト）。${MAX} バイト以内にしてください。`;
+      return;
+    }
+    warningEl.textContent = '';
+    const container = document.getElementById('qrcode');
+    container.innerHTML = '';
+    new QRCode(container, {
+      text, width: 240, height: 240,
+      colorDark: '#3D2B1F', colorLight: '#FFF8F0',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+    document.getElementById('qr-wrapper').className = 'qr-wrapper visible';
+  }
+
+  function download() {
+    const canvas = document.querySelector('#qrcode canvas');
+    if (!canvas) return;
+    const a = document.createElement('a');
+    a.download = 'qrcode.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  }
+</script>
+</body>
+</html>
